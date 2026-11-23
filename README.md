@@ -10,8 +10,6 @@ Build with MSVC x64, Git, UE4SS source at `17e30d5c`, and its matching Shipping 
 .\build.ps1 -Ue4ssSource 'C:\src\RE-UE4SS' -Ue4ssDll 'C:\game\ue4ss\UE4SS.dll'
 ```
 
-With the game closed, copy `dist/EasyGenderAndNameChange` into `SAOFB/Binaries/Win64/ue4ss/Mods`. If upgrading from `CustomizeNames`, move the old mod folder out of `Mods` first. If you used the earlier BPML workaround, move `BPNewPlayerCustomization.pak` and its matching `.sig` out of `SAOFB/Content/Paks/LogicMods`.
-
 ## Credits
 
 - **eluwave** for the original Blueprint mod and in-game testing.
