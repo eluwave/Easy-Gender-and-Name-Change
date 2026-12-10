@@ -2,6 +2,8 @@
 
 Change your player or ArFA-sys gender and name in regular Sword Art Online: Fatal Bullet customization. Keeping the current gender opens your existing look directly in the appearance editor. The name field starts with the current name.
 
+To leave the appearance editor without saving, press **Backspace** and choose **Yes**. The game returns you to the room you came from instead of reopening gender selection.
+
 ## Build and install
 
 Build with MSVC x64, Git, UE4SS source at `17e30d5c`, and its matching Shipping x64 DLL. Initialize the `deps/first/Unreal` submodule before building.
