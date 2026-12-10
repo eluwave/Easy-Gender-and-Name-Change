@@ -24,7 +24,7 @@ namespace
 
     // The game's two appearance-completion callbacks. On confirmation each calls
     // the name-entry state for FirstTime=1 and skips it for FirstTime=0.
-    // The other callback outcomes, including Cancel, branch before these jumps.
+    // Back branches before these jumps and keeps the native preset transition.
     constexpr unsigned char AppearanceComplete[] = {
         0x85, 0xd2, 0x75, 0x1d, 0x48, 0x8b, 0x49, 0x08, 0x38, 0x91, 0x21, 0x05, 0x00, 0x00,
         0x74, 0x0c, 0x48, 0x8b, 0x89, 0x00, 0x05, 0x00, 0x00, 0xe9, 0xc4, 0xde, 0x36, 0xfa,
@@ -63,22 +63,14 @@ namespace
     constexpr size_t GameModeAgent = 0x500;
     constexpr size_t GameModeFirstTime = 0x521;
     constexpr int Confirmed = 0;
-    constexpr int Back = 2;
 
     unsigned char* gameImage{};
 
-    unsigned char* regularGameMode(const unsigned char* delegate)
+    bool openRegularAppearance(const unsigned char* delegate)
     {
-        // These delegates belong to VGCustomizeGameMode and hold its instance
-        // at the same offset.
-        auto* gameMode = *reinterpret_cast<unsigned char* const*>(delegate + DelegateGameMode);
-        return gameMode && !gameMode[GameModeFirstTime] ? gameMode : nullptr;
-    }
-
-    bool openRegularAppearance(unsigned char* delegate)
-    {
-        const auto* gameMode = regularGameMode(delegate);
-        if (!gameMode)
+        // The gender delegates hold the VGCustomizeGameMode instance directly.
+        const auto* gameMode = *reinterpret_cast<unsigned char* const*>(delegate + DelegateGameMode);
+        if (!gameMode || gameMode[GameModeFirstTime])
             return false;
 
         auto* agent = *reinterpret_cast<void* const*>(gameMode + GameModeAgent);
@@ -90,22 +82,10 @@ namespace
         return true;
     }
 
-    bool discardRegularAppearance(unsigned char* delegate)
+    template <DWORD Original, typename Result>
+    Result onGenderComplete(unsigned char* delegate, int result)
     {
-        if (!regularGameMode(delegate))
-            return false;
-
-        // Back has already been confirmed in the appearance UI. The native
-        // gender callback's Back branch returns to m_prev_level without committing
-        // the preview avatar; the native appearance Back branch goes to presets.
-        reinterpret_cast<void (*)(unsigned char*, int)>(gameImage + GenderExecute)(delegate, Back);
-        return true;
-    }
-
-    template <DWORD Original, int RoutedResult, bool (*Route)(unsigned char*), typename Result>
-    Result routeCustomization(unsigned char* delegate, int result)
-    {
-        if (result == RoutedResult && Route(delegate))
+        if (result == Confirmed && openRegularAppearance(delegate))
         {
             if constexpr (std::is_same_v<Result, bool>)
             {
@@ -126,15 +106,12 @@ namespace
         void* replacement;
     };
 
-    // Both the original and cloned delegate have an Execute slot. The clone
-    // also has ExecuteIfBound. Keep both native first-time paths available.
-    const std::array<DelegatePatch, 6> DelegatePatches = {{
-        {0x0394dd10, GenderExecute, reinterpret_cast<void*>(&routeCustomization<GenderExecute, Confirmed, openRegularAppearance, void>)},
-        {0x0394dd80, GenderExecute, reinterpret_cast<void*>(&routeCustomization<GenderExecute, Confirmed, openRegularAppearance, void>)},
-        {0x0394dd88, 0x003ab130, reinterpret_cast<void*>(&routeCustomization<0x003ab130, Confirmed, openRegularAppearance, bool>)},
-        {0x0394ded0, 0x003aabd0, reinterpret_cast<void*>(&routeCustomization<0x003aabd0, Back, discardRegularAppearance, void>)},
-        {0x0394df40, 0x003aabd0, reinterpret_cast<void*>(&routeCustomization<0x003aabd0, Back, discardRegularAppearance, void>)},
-        {0x0394df48, 0x003ab090, reinterpret_cast<void*>(&routeCustomization<0x003ab090, Back, discardRegularAppearance, bool>)},
+    // Only hook gender confirmation. Leave appearance and preset delegates
+    // native so Back opens presets and Edit Complete exits without saving.
+    const std::array<DelegatePatch, 3> DelegatePatches = {{
+        {0x0394dd10, GenderExecute, reinterpret_cast<void*>(&onGenderComplete<GenderExecute, void>)},
+        {0x0394dd80, GenderExecute, reinterpret_cast<void*>(&onGenderComplete<GenderExecute, void>)},
+        {0x0394dd88, 0x003ab130, reinterpret_cast<void*>(&onGenderComplete<0x003ab130, bool>)},
     }};
 
     void log(const char* message)
@@ -209,7 +186,7 @@ namespace
         EasyGenderAndNameChange()
         {
             ModName = STR("Easy Gender and Name Change");
-            ModVersion = STR("1.2.1");
+            ModVersion = STR("1.2.2");
             ModDescription = STR("Enables gender selection and name entry in regular Fatal Bullet customization.");
         }
 
@@ -248,7 +225,7 @@ namespace
             {
                 if (!replaceDelegate(patch.slotRva, gameImage + patch.originalRva, patch.replacement))
                 {
-                    log("[EasyGenderAndNameChange] Could not enable the appearance editor and discard routes.\r\n");
+                    log("[EasyGenderAndNameChange] Could not enable the direct route from gender selection to appearance.\r\n");
                     restore();
                     return;
                 }

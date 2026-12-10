@@ -2,7 +2,7 @@
 
 Change your player or ArFA-sys gender and name in regular Sword Art Online: Fatal Bullet customization. Keeping the current gender opens your existing look directly in the appearance editor. The name field starts with the current name.
 
-To leave the appearance editor without saving, press **Backspace** and choose **Yes**. The game returns you to the room you came from instead of reopening gender selection.
+In the appearance editor, **Backspace** (**Select Character Data**) opens the character preset menu. From there, press **Backspace** again (**Edit Complete**) to leave customization without saving.
 
 ## Build and install
 
