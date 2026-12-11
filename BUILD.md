@@ -11,5 +11,5 @@ With the game closed, copy `dist/EasyGenderAndNameChange/` into `SAOFB/Binaries/
 ## Credits
 
 - **eluwave** — original Blueprint mod and in-game testing.
-- **T3 Code** (`gpt-6.2-sol`, medium reasoning) — mod implementation and build script.
+- **Sol 6.2** — mod implementation and build script.
 - **UE4SS Team** — UE4SS.
